@@ -308,3 +308,100 @@ const fileKey = `oral-presentations/${safePresenterName}_${randomUUID()}${extens
     next(error);
   }
 };
+
+
+
+
+
+// ========================================
+// GET: Fetch All Oral Presentations
+// ========================================
+
+export const getAllOrals = async (req, res, next) => {
+  try {
+    const { search = "", isActive, isPublished } = req.query;
+
+    // ========================================
+    // 1. Build Query
+    // ========================================
+
+    const filter = {};
+
+    if (isActive !== undefined) {
+      filter.isActive = isActive === "true";
+    }
+
+    if (isPublished !== undefined) {
+      filter.isPublished = isPublished === "true";
+    }
+
+    if (search.trim()) {
+      const searchRegex = new RegExp(
+        search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+
+      filter.$or = [
+        { presenterName: searchRegex },
+        { email: searchRegex },
+        { mobile: searchRegex },
+        { coAuthor: searchRegex },
+        { abstractNumber: searchRegex },
+        { posterType: searchRegex },
+        { posterTitle: searchRegex },
+      ];
+    }
+
+    // ========================================
+    // 2. Fetch All Oral Presentations
+    // ========================================
+
+    const orals = await Oral.find(filter)
+      .select(
+        "presenterName email mobile coAuthor abstractNumber posterType posterTitle uploadPoster emailNotification whatsappNotification isActive isPublished createdAt updatedAt"
+      )
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // ========================================
+    // 3. Generate S3 File URLs
+    // ========================================
+
+    const bucketName = process.env.AWS_BUCKET_NAME;
+    const region =
+      process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION;
+
+    const data = orals.map((oral) => {
+      const uploadPosterUrl =
+        bucketName && region && oral.uploadPoster?.key
+          ? getPublicS3Url(
+              bucketName,
+              region,
+              oral.uploadPoster.key
+            )
+          : null;
+
+      return {
+        ...oral,
+        uploadPoster: {
+          ...oral.uploadPoster,
+          url: uploadPosterUrl,
+        },
+      };
+    });
+
+    // ========================================
+    // 4. Return Response
+    // ========================================
+
+    return res.status(200).json({
+      success: true,
+      message: "Oral Presentations fetched successfully.",
+      total: data.length,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
