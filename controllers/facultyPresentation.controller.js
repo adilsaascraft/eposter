@@ -97,6 +97,7 @@ export const createFacultyPresentation = async (req, res, next) => {
       abstractNumber,
       posterType,
       posterTitle,
+      presentationDate,
     } = req.body;
 
     const requiredFields = {
@@ -106,6 +107,7 @@ export const createFacultyPresentation = async (req, res, next) => {
       abstractNumber,
       posterType,
       posterTitle,
+      presentationDate,
     };
 
     for (const [field, value] of Object.entries(requiredFields)) {
@@ -189,6 +191,7 @@ export const createFacultyPresentation = async (req, res, next) => {
       abstractNumber: abstractNumber.trim(),
       posterType: posterType.trim(),
       posterTitle: posterTitle.trim(),
+      presentationDate: presentationDate.trim(),
 
       uploadPoster: {
         key: fileKey,
@@ -275,7 +278,7 @@ export const createFacultyPresentation = async (req, res, next) => {
     const savedFacultyPresentation =
       await FacultyPresentation.findById(facultyPresentation._id)
         .select(
-          "presenterName email mobile coAuthor abstractNumber posterType posterTitle uploadPoster isPublished emailNotification whatsappNotification createdAt"
+          "presenterName email mobile coAuthor abstractNumber posterType posterTitle presentationDate uploadPoster isPublished emailNotification whatsappNotification createdAt"
         )
         .lean();
 
@@ -374,7 +377,7 @@ export const getAllFacultyPresentations = async (req, res, next) => {
 
     const facultyPresentations = await FacultyPresentation.find(filter)
       .select(
-        "presenterName email mobile coAuthor abstractNumber posterType posterTitle uploadPoster emailNotification whatsappNotification isActive isPublished isDownloaded downloadedAt createdAt updatedAt"
+        "presenterName email mobile coAuthor abstractNumber posterType posterTitle presentationDate uploadPoster emailNotification whatsappNotification isActive isPublished isDownloaded downloadedAt createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .lean();

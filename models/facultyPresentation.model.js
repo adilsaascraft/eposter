@@ -62,6 +62,12 @@ const facultyPresentationSchema = new mongoose.Schema(
       maxlength: 500,
     },
 
+    presentationDate: {
+  type: String,
+  required: [true, "Presentation date is required"],
+  trim: true,
+},
+
     // ========================================
     // Uploaded PowerPoint File
     // ========================================
