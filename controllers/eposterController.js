@@ -1,5 +1,6 @@
 
 import path from "node:path";
+import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -360,7 +361,7 @@ export const getAllEposters = async (req, res, next) => {
 
     const eposters = await Eposter.find(filter)
       .select(
-        "presenterName email mobile coAuthor abstractNumber posterType posterTitle uploadPoster emailNotification whatsappNotification isActive isPublished createdAt updatedAt"
+        "presenterName email mobile coAuthor abstractNumber posterType posterTitle uploadPoster emailNotification whatsappNotification isActive isPublished isDownloaded downloadedAt createdAt updatedAt"
       )
       .sort({ createdAt: -1 })
       .lean();
@@ -407,3 +408,45 @@ export const getAllEposters = async (req, res, next) => {
   }
 };
 
+
+// ========================================
+// POST: Mark E-Poster As Downloaded
+// Sets isDownloaded = true and stamps downloadedAt.
+// Safe to call again on re-download (timestamp = last download).
+// ========================================
+
+export const markEposterDownloaded = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid E-Poster id.",
+      });
+    }
+
+    const updated = await Eposter.findByIdAndUpdate(
+      id,
+      { $set: { isDownloaded: true, downloadedAt: new Date() } },
+      { new: true }
+    )
+      .select("isDownloaded downloadedAt")
+      .lean();
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        message: "E-Poster not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "E-Poster marked as downloaded.",
+      data: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

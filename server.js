@@ -13,6 +13,7 @@ import connectDB from "./config/db.js";
 import eposterRoutes from "./routes/eposterRoutes.js";
 import oralRoutes from "./routes/oralRoutes.js";
 import facultyPresentationRoutes from "./routes/facultyPresentationRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 const app = express();
 
@@ -71,6 +72,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/eposters", eposterRoutes);
 app.use("/api/orals", oralRoutes);
+app.use("/api/admin", adminRoutes);
 app.use(
   "/api/faculty-presentations",
   facultyPresentationRoutes

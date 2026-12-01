@@ -1,5 +1,6 @@
 
 import path from "node:path";
+import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -319,6 +320,146 @@ export const createFacultyPresentation = async (req, res, next) => {
       }
     }
 
+    next(error);
+  }
+};
+
+
+
+
+
+
+ // ========================================
+ // GET: Fetch All Faculty Presentations
+ // ========================================
+
+export const getAllFacultyPresentations = async (req, res, next) => {
+  try {
+    const { search = "", isActive, isPublished } = req.query;
+
+    // ========================================
+    // 1. Build Query
+    // ========================================
+
+    const filter = {};
+
+    if (isActive !== undefined) {
+      filter.isActive = isActive === "true";
+    }
+
+    if (isPublished !== undefined) {
+      filter.isPublished = isPublished === "true";
+    }
+
+    if (search.trim()) {
+      const searchRegex = new RegExp(
+        search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+
+      filter.$or = [
+        { presenterName: searchRegex },
+        { email: searchRegex },
+        { mobile: searchRegex },
+        { coAuthor: searchRegex },
+        { abstractNumber: searchRegex },
+        { posterType: searchRegex },
+        { posterTitle: searchRegex },
+      ];
+    }
+
+    // ========================================
+    // 2. Fetch All Faculty Presentations
+    // ========================================
+
+    const facultyPresentations = await FacultyPresentation.find(filter)
+      .select(
+        "presenterName email mobile coAuthor abstractNumber posterType posterTitle uploadPoster emailNotification whatsappNotification isActive isPublished isDownloaded downloadedAt createdAt updatedAt"
+      )
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // ========================================
+    // 3. Generate S3 File URLs
+    // ========================================
+
+    const bucketName = process.env.AWS_BUCKET_NAME;
+    const region =
+      process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION;
+
+    const data = facultyPresentations.map((presentation) => {
+      const uploadPosterUrl =
+        bucketName && region && presentation.uploadPoster?.key
+          ? getPublicS3Url(
+              bucketName,
+              region,
+              presentation.uploadPoster.key
+            )
+          : null;
+
+      return {
+        ...presentation,
+        uploadPoster: {
+          ...presentation.uploadPoster,
+          url: uploadPosterUrl,
+        },
+      };
+    });
+
+    // ========================================
+    // 4. Return Response
+    // ========================================
+
+    return res.status(200).json({
+      success: true,
+      message: "Faculty Presentations fetched successfully.",
+      total: data.length,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// ========================================
+// POST: Mark Faculty Presentation As Downloaded
+// Sets isDownloaded = true and stamps downloadedAt.
+// Safe to call again on re-download (timestamp = last download).
+// ========================================
+
+export const markFacultyPresentationDownloaded = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Faculty Presentation id.",
+      });
+    }
+
+    const updated = await FacultyPresentation.findByIdAndUpdate(
+      id,
+      { $set: { isDownloaded: true, downloadedAt: new Date() } },
+      { new: true }
+    )
+      .select("isDownloaded downloadedAt")
+      .lean();
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        message: "Faculty Presentation not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Faculty Presentation marked as downloaded.",
+      data: updated,
+    });
+  } catch (error) {
     next(error);
   }
 };

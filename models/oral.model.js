@@ -138,6 +138,20 @@ const oralSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    // ========================================
+    // Admin Download Tracking
+    // ========================================
+
+    isDownloaded: {
+      type: Boolean,
+      default: false,
+    },
+
+    downloadedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

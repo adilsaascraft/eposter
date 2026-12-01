@@ -3,6 +3,8 @@ import express from "express";
 
 import {
   createFacultyPresentation,
+  getAllFacultyPresentations,
+  markFacultyPresentationDownloaded,
 } from "../controllers/facultyPresentation.controller.js";
 
 import {
@@ -17,5 +19,10 @@ router.post(
   uploadFacultyPresentation,
   createFacultyPresentation
 );
+
+router.get("/", getAllFacultyPresentations);
+
+// POST /api/faculty-presentations/:id/downloaded
+router.post("/:id/downloaded", markFacultyPresentationDownloaded);
 
 export default router;
