@@ -2,7 +2,7 @@
 import multer from "multer";
 import path from "node:path";
 
-const MAX_FILE_SIZE = 30 * 1024 * 1024; // 30 MB
+const MAX_FILE_SIZE = 150 * 1024 * 1024; // 150 MB
 
 const ALLOWED_FILES = {
   ".ppt": "application/vnd.ms-powerpoint",
